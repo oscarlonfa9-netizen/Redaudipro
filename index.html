@@ -1,0 +1,1607 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Programa de Auditoría Interna</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0f1117;
+  --surface: #1a1d26;
+  --surface2: #20232e;
+  --surface3: #272b38;
+  --border: #2e3244;
+  --border2: #3a3f56;
+  --text: #e8eaf0;
+  --text2: #9098b8;
+  --text3: #5a6080;
+  --accent: #4f8ef7;
+  --accent2: #3a7ae0;
+  --accent-glow: rgba(79,142,247,0.15);
+
+  --risk-aceptable: #1a8a4a;
+  --risk-aceptable-bg: rgba(26,138,74,0.18);
+  --risk-tolerable: #d4a017;
+  --risk-tolerable-bg: rgba(212,160,23,0.18);
+  --risk-alto: #e07b20;
+  --risk-alto-bg: rgba(224,123,32,0.18);
+  --risk-extremo: #d63c3c;
+  --risk-extremo-bg: rgba(214,60,60,0.18);
+
+  --radius: 8px;
+  --shadow: 0 2px 12px rgba(0,0,0,0.4);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'IBM Plex Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+/* ── LAYOUT ── */
+.app { display: flex; height: 100vh; overflow: hidden; }
+
+/* ── SIDEBAR ── */
+.sidebar {
+  width: 260px; min-width: 260px;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex; flex-direction: column;
+  overflow: hidden;
+}
+.sidebar-header {
+  padding: 18px 16px 14px;
+  border-bottom: 1px solid var(--border);
+}
+.brand { display: flex; align-items: center; gap: 10px; margin-bottom: 2px; }
+.brand-icon {
+  width: 32px; height: 32px; background: var(--accent);
+  border-radius: 7px; display: flex; align-items: center; justify-content: center;
+  font-size: 16px; flex-shrink: 0;
+}
+.brand-name { font-size: 0.9rem; font-weight: 600; color: var(--text); }
+.brand-sub { font-size: 0.7rem; color: var(--text3); letter-spacing: 0.06em; text-transform: uppercase; }
+
+.sidebar-section { padding: 10px 8px 4px; }
+.sidebar-label { font-size: 0.65rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text3); padding: 0 8px 6px; }
+
+.nav-item {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 10px; border-radius: 6px; cursor: pointer;
+  transition: all 0.15s; color: var(--text2); font-size: 0.85rem;
+  border: none; background: transparent; width: 100%; text-align: left;
+}
+.nav-item:hover { background: var(--surface3); color: var(--text); }
+.nav-item.active { background: var(--accent-glow); color: var(--accent); border: 1px solid rgba(79,142,247,0.25); }
+.nav-item .nav-icon { font-size: 14px; flex-shrink: 0; opacity: 0.8; }
+.nav-item .nav-badge {
+  margin-left: auto; background: var(--surface3);
+  color: var(--text3); font-size: 0.65rem; padding: 1px 6px;
+  border-radius: 10px; font-family: 'IBM Plex Mono', monospace;
+}
+.nav-item.active .nav-badge { background: rgba(79,142,247,0.2); color: var(--accent); }
+
+.sidebar-footer {
+  margin-top: auto; padding: 12px 16px;
+  border-top: 1px solid var(--border);
+}
+.empresa-badge {
+  font-size: 0.72rem; color: var(--text3);
+  background: var(--surface3); border-radius: 5px;
+  padding: 6px 10px; display: flex; align-items: center; gap: 6px;
+}
+
+/* ── MAIN ── */
+.main { flex: 1; overflow-y: auto; display: flex; flex-direction: column; }
+
+/* ── TOPBAR ── */
+.topbar {
+  background: var(--surface); border-bottom: 1px solid var(--border);
+  padding: 12px 24px; display: flex; align-items: center; justify-content: space-between;
+  position: sticky; top: 0; z-index: 50;
+}
+.page-title { font-size: 1rem; font-weight: 600; }
+.page-sub { font-size: 0.75rem; color: var(--text3); margin-top: 1px; }
+.topbar-actions { display: flex; gap: 8px; }
+
+/* ── BUTTONS ── */
+.btn {
+  padding: 7px 14px; border-radius: 6px; cursor: pointer;
+  font-family: 'IBM Plex Sans', sans-serif; font-size: 0.82rem; font-weight: 500;
+  border: none; transition: all 0.15s; display: inline-flex; align-items: center; gap: 6px;
+}
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-primary:hover { background: var(--accent2); }
+.btn-ghost { background: transparent; border: 1px solid var(--border2); color: var(--text2); }
+.btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+.btn-danger { background: rgba(214,60,60,0.15); border: 1px solid rgba(214,60,60,0.3); color: #ff6b6b; }
+.btn-danger:hover { background: rgba(214,60,60,0.25); }
+.btn-sm { padding: 4px 10px; font-size: 0.75rem; }
+.btn-success { background: rgba(26,138,74,0.2); border: 1px solid rgba(26,138,74,0.35); color: #4caf80; }
+
+/* ── CONTENT ── */
+.content { padding: 24px; flex: 1; }
+.page { display: none; }
+.page.active { display: block; animation: fadeIn 0.2s ease; }
+@keyframes fadeIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
+
+/* ── CARDS ── */
+.card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); overflow: hidden; margin-bottom: 20px;
+}
+.card-header {
+  padding: 14px 18px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+  background: var(--surface2);
+}
+.card-title { font-size: 0.88rem; font-weight: 600; }
+.card-body { padding: 18px; }
+
+/* ── STAT GRID ── */
+.stat-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 14px; margin-bottom: 20px; }
+.stat-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 16px;
+}
+.stat-value { font-family: 'IBM Plex Mono', monospace; font-size: 1.6rem; font-weight: 500; }
+.stat-label { font-size: 0.72rem; color: var(--text3); text-transform: uppercase; letter-spacing: 0.06em; margin-top: 3px; }
+.stat-card.aceptable { border-left: 3px solid var(--risk-aceptable); }
+.stat-card.tolerable { border-left: 3px solid var(--risk-tolerable); }
+.stat-card.alto { border-left: 3px solid var(--risk-alto); }
+.stat-card.extremo { border-left: 3px solid var(--risk-extremo); }
+
+/* ── HEAT MAP ── */
+.heatmap-wrap { overflow-x: auto; }
+.heatmap-table { border-collapse: collapse; font-size: 0.78rem; min-width: 500px; }
+.heatmap-table th, .heatmap-table td {
+  border: 1px solid var(--border); padding: 0;
+  text-align: center; min-width: 80px;
+}
+.heatmap-table th { padding: 8px 10px; background: var(--surface3); color: var(--text2); font-weight: 500; }
+.hm-cell {
+  width: 80px; height: 60px; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 3px; transition: all 0.15s; position: relative;
+}
+.hm-cell:hover { filter: brightness(1.25); transform: scale(1.05); z-index: 1; }
+.hm-val { font-family: 'IBM Plex Mono', monospace; font-size: 1rem; font-weight: 600; }
+.hm-count {
+  font-size: 0.65rem; background: rgba(0,0,0,0.35);
+  border-radius: 8px; padding: 1px 6px;
+  display: none;
+}
+.hm-count.has-risks { display: block; }
+.hm-prob-label { padding: 8px 12px; text-align: right; font-size: 0.75rem; font-weight: 500; color: var(--text2); white-space: nowrap; }
+.risk-aceptable  { background: rgba(26,138,74,0.25); color: #5dd48a; }
+.risk-tolerable  { background: rgba(212,160,23,0.25); color: #f0c040; }
+.risk-alto       { background: rgba(224,123,32,0.25); color: #f0a050; }
+.risk-extremo    { background: rgba(214,60,60,0.25); color: #ff7070; }
+
+/* ── RISK BADGE ── */
+.risk-badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 8px; border-radius: 10px; font-size: 0.72rem; font-weight: 500;
+}
+.risk-badge.aceptable { background: var(--risk-aceptable-bg); color: #5dd48a; }
+.risk-badge.tolerable { background: var(--risk-tolerable-bg); color: #f0c040; }
+.risk-badge.alto      { background: var(--risk-alto-bg);      color: #f0a050; }
+.risk-badge.extremo   { background: var(--risk-extremo-bg);   color: #ff7070; }
+
+/* ── TABLE ── */
+.data-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+.data-table th {
+  padding: 9px 12px; text-align: left; font-size: 0.7rem; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.07em; color: var(--text3);
+  border-bottom: 2px solid var(--border); background: var(--surface2);
+}
+.data-table td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.data-table tr:hover td { background: var(--surface2); }
+.data-table .cell-sm { max-width: 160px; }
+.data-table .cell-lg { max-width: 260px; }
+.text-truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.text-wrap { line-height: 1.4; font-size: 0.78rem; color: var(--text2); }
+
+/* ── FORM ── */
+.form-grid { display: grid; gap: 14px; grid-template-columns: 1fr 1fr; }
+.form-grid.cols-1 { grid-template-columns: 1fr; }
+.form-grid.cols-3 { grid-template-columns: 1fr 1fr 1fr; }
+.form-group { display: flex; flex-direction: column; gap: 5px; }
+.form-group.span-2 { grid-column: span 2; }
+label.lbl { font-size: 0.7rem; font-weight: 500; text-transform: uppercase; letter-spacing: 0.07em; color: var(--text3); }
+input, select, textarea {
+  font-family: 'IBM Plex Sans', sans-serif; font-size: 0.85rem; color: var(--text);
+  background: var(--surface3); border: 1px solid var(--border2);
+  border-radius: 6px; padding: 8px 12px; outline: none; width: 100%;
+  transition: border-color 0.15s;
+}
+input:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-glow); }
+textarea { resize: vertical; min-height: 70px; }
+select { cursor: pointer; }
+
+/* ── MODAL ── */
+.modal-overlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(0,0,0,0.6); z-index: 200;
+  align-items: center; justify-content: center;
+}
+.modal-overlay.open { display: flex; }
+.modal {
+  background: var(--surface); border: 1px solid var(--border2);
+  border-radius: 12px; padding: 24px; width: 700px; max-width: 95vw;
+  max-height: 88vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+}
+.modal-title { font-size: 1rem; font-weight: 600; margin-bottom: 18px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+.modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); }
+
+/* ── PROGRAMA CARD ── */
+.pt-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 14px 16px;
+  display: flex; align-items: center; gap: 14px;
+  cursor: pointer; transition: all 0.15s; margin-bottom: 8px;
+}
+.pt-card:hover { border-color: var(--accent); background: var(--surface2); }
+.pt-card.active-pt { border-color: var(--accent); background: var(--accent-glow); }
+.pt-num {
+  width: 36px; height: 36px; background: var(--surface3);
+  border-radius: 7px; display: flex; align-items: center; justify-content: center;
+  font-family: 'IBM Plex Mono', monospace; font-size: 0.8rem; font-weight: 500; color: var(--accent);
+  flex-shrink: 0;
+}
+.pt-info { flex: 1; }
+.pt-name { font-size: 0.88rem; font-weight: 500; }
+.pt-meta { font-size: 0.72rem; color: var(--text3); margin-top: 1px; }
+.pt-stats { display: flex; gap: 6px; }
+
+/* ── TABS ── */
+.tabs { display: flex; gap: 2px; background: var(--surface2); border-radius: 7px; padding: 3px; margin-bottom: 18px; }
+.tab-btn {
+  flex: 1; padding: 7px 12px; border-radius: 5px; border: none;
+  cursor: pointer; font-family: 'IBM Plex Sans', sans-serif; font-size: 0.82rem; font-weight: 500;
+  background: transparent; color: var(--text3); transition: all 0.15s;
+}
+.tab-btn.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,0.3); }
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+
+/* ── PROGRESS BAR ── */
+.prog-bar { height: 4px; background: var(--surface3); border-radius: 2px; overflow: hidden; margin-top: 8px; }
+.prog-fill { height: 4px; border-radius: 2px; transition: width 0.4s ease; }
+
+/* ── LEGEND ── */
+.legend-row { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
+.legend-item { display: flex; align-items: center; gap: 6px; font-size: 0.78rem; color: var(--text2); }
+.legend-dot { width: 12px; height: 12px; border-radius: 3px; }
+
+/* ── TOOLTIP ── */
+.tooltip-wrap { position: relative; }
+.tooltip-box {
+  display: none; position: absolute; bottom: 110%; left: 50%; transform: translateX(-50%);
+  background: var(--surface3); border: 1px solid var(--border2);
+  border-radius: 6px; padding: 8px 12px; font-size: 0.75rem; color: var(--text);
+  white-space: nowrap; z-index: 10; pointer-events: none;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.5);
+}
+.tooltip-wrap:hover .tooltip-box { display: block; }
+
+/* ── EMPTY STATE ── */
+.empty-state { text-align: center; padding: 48px 20px; color: var(--text3); }
+.empty-icon { font-size: 2.5rem; margin-bottom: 12px; }
+.empty-title { font-size: 0.95rem; font-weight: 500; color: var(--text2); margin-bottom: 6px; }
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+
+/* ── AÑO FILTER ── */
+.year-bar {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 8px 4px; flex-wrap: wrap;
+}
+.year-chip {
+  padding: 3px 10px; border-radius: 12px; border: 1px solid var(--border2);
+  background: transparent; color: var(--text3); font-size: 0.72rem; font-weight: 500;
+  cursor: pointer; transition: all 0.15s; font-family: 'IBM Plex Mono', monospace;
+}
+.year-chip:hover { border-color: var(--accent); color: var(--accent); }
+.year-chip.active { background: var(--accent-glow); border-color: var(--accent); color: var(--accent); }
+.year-chip.all { letter-spacing: 0.04em; }
+.year-group-label {
+  font-size: 0.62rem; font-weight: 600; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--text3);
+  padding: 10px 10px 4px; display: flex; align-items: center; justify-content: space-between;
+}
+.sidebar-scroll { overflow-y: auto; flex: 1; }
+
+
+/* ── TOAST ── */
+#toast {
+  position: fixed; bottom: 24px; right: 24px; z-index: 999;
+  padding: 10px 18px; border-radius: 8px; font-size: 0.82rem; font-weight: 500;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.5); pointer-events: none;
+  opacity: 0; transform: translateY(10px);
+  transition: opacity 0.25s, transform 0.25s;
+}
+#toast.show { opacity: 1; transform: translateY(0); }
+#toast.ok    { background: rgba(26,138,74,0.95);  color: #fff; border: 1px solid #2e8b57; }
+#toast.error { background: rgba(214,60,60,0.95);  color: #fff; border: 1px solid #c0392b; }
+#toast.info  { background: rgba(79,142,247,0.95); color: #fff; border: 1px solid #3a7ae0; }
+
+/* ── RESPONSIVE ── */
+@media(max-width: 768px) {
+  .sidebar { display: none; }
+  .stat-grid { grid-template-columns: 1fr 1fr; }
+  .form-grid { grid-template-columns: 1fr; }
+  .form-group.span-2 { grid-column: span 1; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ══ SIDEBAR ══ -->
+  <nav class="sidebar">
+    <div class="sidebar-header">
+      <div class="brand">
+        <div class="brand-icon">🔍</div>
+        <div>
+          <div class="brand-name">AuditPro</div>
+          <div class="brand-sub">Auditoría Interna</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-label">General</div>
+      <button class="nav-item active" onclick="showPage('dashboard')" id="nav-dashboard">
+        <span class="nav-icon">📊</span> Dashboard
+      </button>
+      <button class="nav-item" onclick="showPage('consolidado')" id="nav-consolidado">
+        <span class="nav-icon">🗺️</span> Matriz Consolidada
+      </button>
+    </div>
+
+    <div class="sidebar-scroll">
+      <div class="sidebar-section">
+        <div class="sidebar-label">Papeles de Trabajo</div>
+        <div class="year-bar" id="yearBar"></div>
+        <div id="sidebarPTs"></div>
+        <button class="nav-item" onclick="openModalNuevoPT()" style="margin-top:4px; border: 1px dashed var(--border2);">
+          <span class="nav-icon">＋</span> Nuevo papel de trabajo
+        </button>
+      </div>
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="empresa-badge">
+        <span>🏢</span>
+        <span id="empresaNombre">REDASSIST SAS</span>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ══ MAIN ══ -->
+  <div class="main">
+    <div class="topbar">
+      <div>
+        <div class="page-title" id="topbarTitle">Dashboard General</div>
+        <div class="page-sub" id="topbarSub">Resumen del programa de auditoría interna</div>
+      </div>
+      <div class="topbar-actions">
+        <span id="connStatus" style="font-size:0.72rem;padding:4px 10px;border-radius:10px;background:var(--surface3);color:var(--text3);">⏳ conectando...</span>
+        <button class="btn btn-ghost btn-sm" onclick="exportarDatos()">📥 Exportar JSON</button>
+        <button class="btn btn-primary btn-sm" onclick="openModalNuevoPT()">＋ Nuevo PT</button>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <!-- ══ DASHBOARD ══ -->
+      <div class="page active" id="page-dashboard">
+        <div class="stat-grid" id="dashStats"></div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px;">
+          <div class="card">
+            <div class="card-header"><span class="card-title">Distribución de riesgos</span></div>
+            <div class="card-body" id="dashDistrib"></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><span class="card-title">Papeles de trabajo</span></div>
+            <div class="card-body" id="dashPTs"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">Todos los hallazgos — resumen</span></div>
+          <div class="card-body" style="padding:0; overflow-x:auto;">
+            <table class="data-table" id="dashHallazgos">
+              <thead><tr>
+                <th>PT</th><th>Año</th><th>Proceso</th><th>Hallazgo</th><th>Riesgo</th><th>Prob.</th><th>Cons.</th><th>Nivel</th>
+              </tr></thead>
+              <tbody id="dashHallazgosBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ CONSOLIDADO ══ -->
+      <div class="page" id="page-consolidado">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title" id="consolidadoTitle">🗺️ Matriz de Calor Consolidada — Todos los años</div>
+              <div style="font-size:0.72rem;color:var(--text3);margin-top:2px;">Suma de hallazgos de los papeles de trabajo filtrados</div>
+            </div>
+          </div>
+          <div class="card-body">
+            <!-- Filtro por año -->
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:16px;flex-wrap:wrap;">
+              <span style="font-size:0.7rem;color:var(--text3);text-transform:uppercase;letter-spacing:0.08em;">Filtrar por año:</span>
+              <div id="consolidadoYearBar" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+            </div>
+            <div class="legend-row">
+              <div class="legend-item"><div class="legend-dot" style="background:var(--risk-aceptable)"></div> Aceptable (1–3)</div>
+              <div class="legend-item"><div class="legend-dot" style="background:var(--risk-tolerable)"></div> Tolerable (4–8)</div>
+              <div class="legend-item"><div class="legend-dot" style="background:var(--risk-alto)"></div> Alto (9–16)</div>
+              <div class="legend-item"><div class="legend-dot" style="background:var(--risk-extremo)"></div> Extremo (20–80)</div>
+            </div>
+            <div class="heatmap-wrap"><div id="heatmapConsolidado"></div></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title" id="consolidadoResumenTitle">Resumen por nivel de riesgo</span></div>
+          <div class="card-body" id="consolidadoResumen"></div>
+        </div>
+      </div>
+
+      <!-- ══ PT PAGES (dynamic) ══ -->
+      <div id="ptPages"></div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL NUEVO PT ══ -->
+<div class="modal-overlay" id="modalNuevoPT">
+  <div class="modal">
+    <div class="modal-title">➕ Nuevo Papel de Trabajo</div>
+    <div class="form-grid cols-1" style="gap:12px;">
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="lbl">Nombre del PT <span style="color:#ff6b6b">*</span></label>
+          <input type="text" id="nuevoPTNombre" placeholder="Ej: PT-1 Tecnología">
+        </div>
+        <div class="form-group">
+          <label class="lbl">Año <span style="color:#ff6b6b">*</span></label>
+          <input type="number" id="nuevoPTAnio" placeholder="Ej: 2025" min="2000" max="2100">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="lbl">Proceso / Área auditada <span style="color:#ff6b6b">*</span></label>
+        <input type="text" id="nuevoPTProceso" placeholder="Ej: Tecnología, Relaciones Laborales...">
+      </div>
+      <div class="form-group">
+        <label class="lbl">Objetivo</label>
+        <textarea id="nuevoPTObjetivo" placeholder="Objetivo de la auditoría..."></textarea>
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="lbl">Auditor interno</label>
+          <input type="text" id="nuevoPTAuditor" placeholder="Nombre del auditor">
+        </div>
+        <div class="form-group">
+          <label class="lbl">Analista</label>
+          <input type="text" id="nuevoPTAnalista" placeholder="Nombre del analista">
+        </div>
+        <div class="form-group">
+          <label class="lbl">Fecha inicio</label>
+          <input type="date" id="nuevoPTFechaInicio">
+        </div>
+        <div class="form-group">
+          <label class="lbl">Fecha fin</label>
+          <input type="date" id="nuevoPTFechaFin">
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modalNuevoPT')">Cancelar</button>
+      <button class="btn btn-primary" onclick="crearPT()">Crear papel de trabajo</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL NUEVO HALLAZGO ══ -->
+<div class="modal-overlay" id="modalHallazgo">
+  <div class="modal">
+    <div class="modal-title" id="modalHallazgoTitle">Registrar Hallazgo</div>
+    <div style="display:grid; gap:12px;">
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="lbl">Proceso <span style="color:#ff6b6b">*</span></label>
+          <input type="text" id="hProceso" placeholder="Área o proceso">
+        </div>
+        <div class="form-group">
+          <label class="lbl">Procedimiento <span style="color:#ff6b6b">*</span></label>
+          <input type="text" id="hProcedimiento" placeholder="Procedimiento evaluado">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="lbl">Función / Actividad realizada <span style="color:#ff6b6b">*</span></label>
+        <input type="text" id="hFuncion" placeholder="Actividad o función auditada">
+      </div>
+      <div class="form-group">
+        <label class="lbl">Observaciones</label>
+        <textarea id="hObservaciones" placeholder="Qué se indagó y con quién..."></textarea>
+      </div>
+      <div class="form-group">
+        <label class="lbl">Hallazgo <span style="color:#ff6b6b">*</span></label>
+        <textarea id="hHallazgo" placeholder="Describe el hallazgo identificado..."></textarea>
+      </div>
+      <div class="form-group">
+        <label class="lbl">Tipo de riesgo</label>
+        <input type="text" id="hRiesgo" placeholder="Riesgo de control, Riesgo operativo...">
+      </div>
+      <div class="form-group">
+        <label class="lbl">Recomendación</label>
+        <textarea id="hRecomendacion" placeholder="Recomendación al área..."></textarea>
+      </div>
+      <div class="form-group">
+        <label class="lbl">Soporte requerido</label>
+        <input type="text" id="hSoporte" placeholder="Visita física, documentos, etc.">
+      </div>
+      <div class="form-group">
+        <label class="lbl">Evidencias <span style="color:var(--text3);font-weight:400;text-transform:none;letter-spacing:0">(PDF, Excel, Word — máx. 5 MB c/u)</span></label>
+        <div id="dropZone" style="
+          border: 1.5px dashed var(--border2); border-radius:8px; padding:16px;
+          text-align:center; cursor:pointer; transition:border-color 0.2s;
+          background:var(--surface3);"
+          onclick="document.getElementById('hEvidencias').click()"
+          ondragover="event.preventDefault();this.style.borderColor='var(--accent)'"
+          ondragleave="this.style.borderColor='var(--border2)'"
+          ondrop="handleDrop(event)">
+          <div style="font-size:1.3rem;margin-bottom:4px;">📎</div>
+          <div style="font-size:0.8rem;color:var(--text2)">Arrastra archivos aquí o <span style="color:var(--accent)">haz clic para seleccionar</span></div>
+          <div style="font-size:0.7rem;color:var(--text3);margin-top:3px;">.pdf · .xlsx · .xls · .doc · .docx</div>
+        </div>
+        <input type="file" id="hEvidencias" multiple accept=".pdf,.xlsx,.xls,.doc,.docx" style="display:none" onchange="previewFiles(this.files)">
+        <div id="hEvidenciasPreview" style="margin-top:8px;display:flex;flex-direction:column;gap:4px;"></div>
+        <div id="hEvidenciasExistentes" style="margin-top:4px;"></div>
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="lbl">Probabilidad <span style="color:#ff6b6b">*</span></label>
+          <select id="hProbabilidad">
+            <option value="">— Seleccione —</option>
+            <option value="CONSTANTE">CONSTANTE (5)</option>
+            <option value="MODERADO">MODERADO (4)</option>
+            <option value="OCASIONAL">OCASIONAL (3)</option>
+            <option value="POSIBLE">POSIBLE (2)</option>
+            <option value="IMPROBABLE">IMPROBABLE (1)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="lbl">Consecuencia (Impacto) <span style="color:#ff6b6b">*</span></label>
+          <select id="hConsecuencia">
+            <option value="">— Seleccione —</option>
+            <option value="CATASTROFICO">CATASTRÓFICO (16)</option>
+            <option value="MAYOR">MAYOR (8)</option>
+            <option value="CRITICO">CRÍTICO (4)</option>
+            <option value="MENOR">MENOR (2)</option>
+            <option value="INSIGNIFICANTE">INSIGNIFICANTE (1)</option>
+          </select>
+        </div>
+      </div>
+      <div id="nivelRiesgoPreview" style="display:none; padding:10px 14px; border-radius:6px; font-size:0.85rem; font-weight:500;"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modalHallazgo')">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarHallazgo()">Guardar hallazgo</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════
+// DATA MODEL & STORAGE — lee/escribe data.json via API
+// ══════════════════════════════════════════
+const API_BASE = 'http://localhost:3000';
+
+const PROB_MAP   = { CONSTANTE:5, MODERADO:4, OCASIONAL:3, POSIBLE:2, IMPROBABLE:1 };
+const CONS_MAP   = { CATASTROFICO:16, MAYOR:8, CRITICO:4, MENOR:2, INSIGNIFICANTE:1 };
+const PROBS_ORD  = ['CONSTANTE','MODERADO','OCASIONAL','POSIBLE','IMPROBABLE'];
+const CONS_ORD   = ['INSIGNIFICANTE','MENOR','CRITICO','MAYOR','CATASTROFICO'];
+
+function nivelRiesgo(prob, cons) {
+  const v = PROB_MAP[prob] * CONS_MAP[cons];
+  if (v >= 20) return { nivel:'Extremo', cls:'extremo', val:v };
+  if (v >= 9)  return { nivel:'Alto',    cls:'alto',    val:v };
+  if (v >= 4)  return { nivel:'Tolerable',cls:'tolerable',val:v };
+  return { nivel:'Aceptable', cls:'aceptable', val:v };
+}
+
+// Carga inicial (síncrona vía XHR para simplicidad de arranque)
+function loadData() {
+  try {
+    const xhr = new XMLHttpRequest();
+    xhr.open('GET', API_BASE + '/api/data', false); // sync
+    xhr.send();
+    if (xhr.status === 200) return JSON.parse(xhr.responseText);
+  } catch(e) {
+    console.warn('No se pudo conectar al servidor, usando datos vacíos.', e);
+  }
+  return getDefaultData();
+}
+
+// Guarda en data.json (async, sin bloquear la UI)
+function saveData(d) {
+  fetch(API_BASE + '/api/data', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(d),
+  })
+  .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); showToast('💾 Guardado en data.json'); })
+  .catch(e => {
+    console.error('Error al guardar en data.json:', e);
+    showToast('⚠️ Error al guardar — verifica que server.js esté corriendo', 'error');
+  });
+}
+
+function getDefaultData() {
+  return {
+    empresa: 'REDASSIST SAS',
+    programa: 'AUDITORIA OPERATIVA',
+    auditor: 'EINSTEIN MARIN BERMUDEZ',
+    analista: 'JULIAN LONDOÑO FAJARDO',
+    papelesDeTrabajo: [
+      {
+        id: 'pt1', nombre: 'PT-1', proceso: 'Tecnología', anio: 2025,
+        objetivo: 'Evaluar el proceso operativo del área de tecnología.',
+        auditor: 'EINSTEIN MARIN BERMUDEZ', analista: 'JULIAN LONDOÑO FAJARDO',
+        fechaInicio: '2025-09-05', fechaFin: '2025-11-15',
+        hallazgos: [
+          { id:1, proceso:'Tecnología', procedimiento:'Infraestructura / Gestión de Accesos', funcion:'Gestionar accesos físicos y virtuales de colaboradores', observaciones:'Se indagó con el coordinador de infraestructura Nicolás Páez y el analista Diego Castro.', hallazgo:'El procedimiento de gestión de accesos no documenta accesos físicos mediante biométricos.', riesgo:'Riesgo de control, Riesgo de Seguridad.', recomendacion:'Se recomienda solicitar al área de Organización y Métodos la actualización del procedimiento.', soporte:'Visita física al área auditada', probabilidad:'OCASIONAL', consecuencia:'MENOR' },
+          { id:2, proceso:'Tecnología', procedimiento:'Infraestructura / Seguimiento y control', funcion:'Gestionar tareas y compromisos desde drive en la nube', observaciones:'Se indagó con el coordinador de infraestructura Nicolás Páez.', hallazgo:'Se usa Trello como herramienta de seguimiento que no está documentada.', riesgo:'Riesgo de control.', recomendacion:'Solicitar actualización de documentos al área de Organización y Métodos.', soporte:'Visita física al área auditada', probabilidad:'POSIBLE', consecuencia:'CRITICO' },
+          { id:3, proceso:'Tecnología', procedimiento:'Infraestructura / Gestión de Accesos', funcion:'Gestionar los accesos de los colaboradores', observaciones:'Se indagó sobre la matriz de accesos.', hallazgo:'No se cuenta con un cronograma para la revisión y actualización de la matriz de accesos.', riesgo:'Riesgo de control, Riesgo de Seguridad.', recomendacion:'Estipular fecha para revisión y dejar registro documentado.', soporte:'Visita física al área auditada', probabilidad:'IMPROBABLE', consecuencia:'INSIGNIFICANTE' },
+          { id:4, proceso:'Tecnología', procedimiento:'Infraestructura / Gestión de Accesos', funcion:'Depurar accesos de colaboradores retirados', observaciones:'Se indagó sobre el proceso de depuración de accesos.', hallazgo:'La misma persona que depura accesos también realiza la revisión mensual.', riesgo:'Riesgo de control.', recomendacion:'Aplicar control dual con personas diferentes.', soporte:'Visita física al área auditada', probabilidad:'MODERADO', consecuencia:'MENOR' },
+          { id:5, proceso:'Tecnología', procedimiento:'Gestión del cambio', funcion:'Gestionar cambios tecnológicos minimizando impactos negativos', observaciones:'Se indagó con el jefe de desarrollo Andrés Torres.', hallazgo:'Existe un documento obsoleto en Organización y Métodos referente a gestión de cambios.', riesgo:'Riesgo de control.', recomendacion:'Generar un proceso actualizado para gestionar los cambios tecnológicos.', soporte:'Visita física al área auditada', probabilidad:'MODERADO', consecuencia:'MENOR' },
+          { id:6, proceso:'Tecnología', procedimiento:'Desarrollo de soluciones tecnológicas', funcion:'Identificar, diseñar e implementar soluciones tecnológicas', observaciones:'Se corroboró que no existe manual aplicable para desarrollos tecnológicos.', hallazgo:'No existe documento en Organización y Métodos referente al desarrollo de soluciones tecnológicas.', riesgo:'Riesgo de control.', recomendacion:'Generar proceso adecuado para gestionar desarrollos tecnológicos.', soporte:'Visita física al área auditada', probabilidad:'OCASIONAL', consecuencia:'INSIGNIFICANTE' }
+        ]
+      }
+    ]
+  };
+}
+
+// ══════════════════════════════════════════
+// MIGRATION — adds "anio" safely to existing data
+// ══════════════════════════════════════════
+function migrateData(d) {
+  const currentYear = new Date().getFullYear();
+  d.papelesDeTrabajo = d.papelesDeTrabajo.map(pt => ({
+    ...pt,
+    anio: pt.anio ?? currentYear   // safe: keeps existing value, sets default if missing
+  }));
+  return d;
+}
+
+let DATA = migrateData(loadData());
+let currentPTId = null;
+let editingHallazgoId = null;
+let editingPTId = null;
+let activeYearFilter = 'all';   // 'all' | number
+
+// ══════════════════════════════════════════
+// CRUD — Papeles de Trabajo (reusable fns)
+// ══════════════════════════════════════════
+
+/** Returns all unique years sorted desc */
+function getAvailableYears() {
+  return [...new Set(DATA.papelesDeTrabajo.map(pt => pt.anio))].sort((a,b) => b-a);
+}
+
+/** Filter PTs by year (or return all) */
+function getPTsByYear(year) {
+  if (year === 'all') return DATA.papelesDeTrabajo;
+  return DATA.papelesDeTrabajo.filter(pt => pt.anio === year);
+}
+
+/** Create a new PT — returns the created object */
+function createPT({ nombre, proceso, anio, objetivo='', auditor='', analista='', fechaInicio='', fechaFin='' }) {
+  if (!nombre?.trim()) throw new Error('nombre es obligatorio');
+  if (!proceso?.trim()) throw new Error('proceso es obligatorio');
+  if (!anio || isNaN(anio))  throw new Error('anio debe ser un número válido');
+  const newPT = {
+    id: 'pt_' + Date.now(),
+    nombre: nombre.trim(),
+    proceso: proceso.trim(),
+    anio: Number(anio),
+    objetivo, auditor, analista, fechaInicio, fechaFin,
+    hallazgos: []
+  };
+  DATA.papelesDeTrabajo.push(newPT);
+  saveData(DATA);
+  return newPT;
+}
+
+/** Update an existing PT — merges only provided fields */
+function updatePT(ptId, fields) {
+  const pt = DATA.papelesDeTrabajo.find(p => p.id === ptId);
+  if (!pt) throw new Error('PT no encontrado: ' + ptId);
+  if (fields.anio !== undefined) fields.anio = Number(fields.anio);
+  Object.assign(pt, fields);
+  saveData(DATA);
+  return pt;
+}
+
+/** Delete a PT and remove its DOM page */
+function deletePT(ptId) {
+  DATA.papelesDeTrabajo = DATA.papelesDeTrabajo.filter(p => p.id !== ptId);
+  saveData(DATA);
+  const pageEl = document.getElementById('page-pt-' + ptId);
+  if (pageEl) pageEl.remove();
+}
+
+/** Duplicate a PT to a new year (BONUS) */
+function duplicatePT(ptId, targetYear) {
+  const src = DATA.papelesDeTrabajo.find(p => p.id === ptId);
+  if (!src) throw new Error('PT origen no encontrado');
+  const copy = JSON.parse(JSON.stringify(src));  // deep clone
+  copy.id = 'pt_' + Date.now();
+  copy.anio = Number(targetYear);
+  copy.nombre = src.nombre + ' (copia ' + targetYear + ')';
+  // reset hallazgo IDs to avoid collisions
+  copy.hallazgos = copy.hallazgos.map((h, i) => ({ ...h, id: i + 1 }));
+  DATA.papelesDeTrabajo.push(copy);
+  saveData(DATA);
+  return copy;
+}
+
+// ══════════════════════════════════════════
+// CRUD — Hallazgos (reusable fns)
+// ══════════════════════════════════════════
+
+function _nextHallazgoId(pt) {
+  return pt.hallazgos.reduce((m, h) => Math.max(m, h.id || 0), 0) + 1;
+}
+
+function createHallazgo(ptId, fields) {
+  const pt = DATA.papelesDeTrabajo.find(p => p.id === ptId);
+  if (!pt) throw new Error('PT no encontrado');
+  _validateHallazgo(fields);
+  const h = { id: _nextHallazgoId(pt), ...fields };
+  pt.hallazgos.push(h);
+  saveData(DATA);
+  return h;
+}
+
+function updateHallazgo(ptId, hallazgoId, fields) {
+  const pt = DATA.papelesDeTrabajo.find(p => p.id === ptId);
+  if (!pt) throw new Error('PT no encontrado');
+  const idx = pt.hallazgos.findIndex(h => h.id === hallazgoId);
+  if (idx === -1) throw new Error('Hallazgo no encontrado');
+  _validateHallazgo({ ...pt.hallazgos[idx], ...fields });
+  pt.hallazgos[idx] = { ...pt.hallazgos[idx], ...fields };
+  saveData(DATA);
+  return pt.hallazgos[idx];
+}
+
+function deleteHallazgo(ptId, hallazgoId) {
+  const pt = DATA.papelesDeTrabajo.find(p => p.id === ptId);
+  if (!pt) throw new Error('PT no encontrado');
+  pt.hallazgos = pt.hallazgos.filter(h => h.id !== hallazgoId);
+  saveData(DATA);
+}
+
+function _validateHallazgo(f) {
+  if (!f.proceso?.trim())       throw new Error('proceso es obligatorio');
+  if (!f.funcion?.trim())       throw new Error('funcion es obligatorio');
+  if (!f.hallazgo?.trim())      throw new Error('hallazgo es obligatorio');
+  if (!PROB_MAP[f.probabilidad]) throw new Error('probabilidad inválida');
+  if (!CONS_MAP[f.consecuencia]) throw new Error('consecuencia inválida');
+}
+
+// ══════════════════════════════════════════
+// NAVIGATION
+// ══════════════════════════════════════════
+function showPage(pageId, ptId) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+
+  if (pageId === 'dashboard') {
+    document.getElementById('page-dashboard').classList.add('active');
+    document.getElementById('nav-dashboard').classList.add('active');
+    document.getElementById('topbarTitle').textContent = 'Dashboard General';
+    document.getElementById('topbarSub').textContent = 'Resumen del programa de auditoría interna';
+    renderDashboard();
+  } else if (pageId === 'consolidado') {
+    document.getElementById('page-consolidado').classList.add('active');
+    document.getElementById('nav-consolidado').classList.add('active');
+    document.getElementById('topbarTitle').textContent = 'Matriz de Calor Consolidada';
+    document.getElementById('topbarSub').textContent = 'Suma de todos los papeles de trabajo';
+    renderConsolidado();
+  } else if (pageId === 'pt' && ptId) {
+    currentPTId = ptId;
+    const pt = DATA.papelesDeTrabajo.find(p => p.id === ptId);
+    if (!pt) return;
+    const el = document.getElementById('page-pt-' + ptId);
+    if (el) el.classList.add('active');
+    const navEl = document.getElementById('nav-pt-' + ptId);
+    if (navEl) navEl.classList.add('active');
+    document.getElementById('topbarTitle').textContent = pt.nombre + ' — ' + pt.proceso;
+    document.getElementById('topbarSub').textContent = pt.objetivo || '';
+    renderPT(ptId);
+  }
+}
+
+// ══════════════════════════════════════════
+// SIDEBAR
+// ══════════════════════════════════════════
+function renderSidebar() {
+  const container = document.getElementById('sidebarPTs');
+  container.innerHTML = '';
+  document.getElementById('empresaNombre').textContent = DATA.empresa;
+
+  // ── Year filter chips ──
+  const years = getAvailableYears();
+  const yearBar = document.getElementById('yearBar');
+  yearBar.innerHTML = '';
+
+  const allChip = document.createElement('button');
+  allChip.className = 'year-chip all' + (activeYearFilter === 'all' ? ' active' : '');
+  allChip.textContent = 'Todos';
+  allChip.onclick = () => { activeYearFilter = 'all'; renderSidebar(); };
+  yearBar.appendChild(allChip);
+
+  years.forEach(y => {
+    const chip = document.createElement('button');
+    chip.className = 'year-chip' + (activeYearFilter === y ? ' active' : '');
+    chip.textContent = y;
+    chip.onclick = () => { activeYearFilter = y; renderSidebar(); };
+    yearBar.appendChild(chip);
+  });
+
+  // ── PT list filtered by year ──
+  const visiblePTs = getPTsByYear(activeYearFilter);
+
+  // Group by year when showing "all"
+  if (activeYearFilter === 'all' && years.length > 1) {
+    years.forEach(y => {
+      const pts = DATA.papelesDeTrabajo.filter(p => p.anio === y);
+      if (pts.length === 0) return;
+      const lbl = document.createElement('div');
+      lbl.className = 'year-group-label';
+      lbl.innerHTML = `<span>📅 ${y}</span><span style="color:var(--text3)">${pts.length} PT</span>`;
+      container.appendChild(lbl);
+      pts.forEach(pt => _appendPTNavItem(container, pt));
+    });
+  } else {
+    visiblePTs.forEach(pt => _appendPTNavItem(container, pt));
+  }
+
+  // Ensure DOM pages exist for all PTs
+  DATA.papelesDeTrabajo.forEach(pt => {
+    if (!document.getElementById('page-pt-' + pt.id)) {
+      const page = document.createElement('div');
+      page.className = 'page';
+      page.id = 'page-pt-' + pt.id;
+      document.getElementById('ptPages').appendChild(page);
+    }
+  });
+}
+
+function _appendPTNavItem(container, pt) {
+  const totalH = pt.hallazgos.length;
+  const extremos = pt.hallazgos.filter(h => nivelRiesgo(h.probabilidad, h.consecuencia).cls === 'extremo').length;
+  const btn = document.createElement('button');
+  btn.className = 'nav-item';
+  btn.id = 'nav-pt-' + pt.id;
+  btn.innerHTML = `<span class="nav-icon">📄</span>
+    <span style="flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${pt.nombre}</span>
+    <span class="nav-badge">${totalH}</span>
+    ${extremos > 0 ? `<span style="width:7px;height:7px;background:var(--risk-extremo);border-radius:50%;flex-shrink:0;"></span>` : ''}`;
+  btn.onclick = () => showPage('pt', pt.id);
+  container.appendChild(btn);
+}
+
+// ══════════════════════════════════════════
+// DASHBOARD
+// ══════════════════════════════════════════
+function renderDashboard() {
+  const allH = DATA.papelesDeTrabajo.flatMap(p => p.hallazgos);
+  const counts = { aceptable:0, tolerable:0, alto:0, extremo:0 };
+  allH.forEach(h => { const r = nivelRiesgo(h.probabilidad, h.consecuencia); counts[r.cls]++; });
+
+  document.getElementById('dashStats').innerHTML = `
+    <div class="stat-card aceptable"><div class="stat-value" style="color:var(--risk-aceptable)">${counts.aceptable}</div><div class="stat-label">Riesgo Aceptable</div></div>
+    <div class="stat-card tolerable"><div class="stat-value" style="color:var(--risk-tolerable)">${counts.tolerable}</div><div class="stat-label">Riesgo Tolerable</div></div>
+    <div class="stat-card alto"><div class="stat-value" style="color:var(--risk-alto)">${counts.alto}</div><div class="stat-label">Riesgo Alto</div></div>
+    <div class="stat-card extremo"><div class="stat-value" style="color:var(--risk-extremo)">${counts.extremo}</div><div class="stat-label">Riesgo Extremo</div></div>
+  `;
+
+  const total = allH.length || 1;
+  document.getElementById('dashDistrib').innerHTML = ['aceptable','tolerable','alto','extremo'].map(cls => {
+    const colors = { aceptable:['var(--risk-aceptable)','Aceptable'], tolerable:['var(--risk-tolerable)','Tolerable'], alto:['var(--risk-alto)','Alto'], extremo:['var(--risk-extremo)','Extremo'] };
+    const [color, label] = colors[cls];
+    const pct = Math.round(counts[cls] / total * 100);
+    return `<div style="margin-bottom:12px;">
+      <div style="display:flex;justify-content:space-between;font-size:0.78rem;margin-bottom:4px;">
+        <span style="color:${color}">${label}</span>
+        <span style="color:var(--text3);font-family:'IBM Plex Mono',monospace">${counts[cls]} (${pct}%)</span>
+      </div>
+      <div class="prog-bar"><div class="prog-fill" style="width:${pct}%;background:${color}"></div></div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('dashPTs').innerHTML = DATA.papelesDeTrabajo.map(pt => {
+    const h = pt.hallazgos.length;
+    const ext = pt.hallazgos.filter(h2 => nivelRiesgo(h2.probabilidad, h2.consecuencia).cls === 'extremo').length;
+    return `<div class="pt-card" onclick="showPage('pt','${pt.id}')">
+      <div class="pt-num">${pt.nombre.replace('PT-','').replace('PT','?')}</div>
+      <div class="pt-info">
+        <div class="pt-name">${pt.nombre} — ${pt.proceso}</div>
+        <div class="pt-meta">
+          <span style="font-family:'IBM Plex Mono',monospace;color:var(--accent);margin-right:6px;">📅 ${pt.anio}</span>
+          ${h} hallazgo(s) · ${ext > 0 ? `<span style="color:var(--risk-extremo)">${ext} extremo(s)</span>` : 'Sin extremos'}
+        </div>
+      </div>
+      <span style="color:var(--text3);font-size:1rem;">›</span>
+    </div>`;
+  }).join('') || '<div class="empty-state"><div class="empty-icon">📋</div><div class="empty-title">Sin papeles de trabajo</div></div>';
+
+  const tbody = document.getElementById('dashHallazgosBody');
+  tbody.innerHTML = DATA.papelesDeTrabajo.flatMap(pt =>
+    pt.hallazgos.map(h => {
+      const r = nivelRiesgo(h.probabilidad, h.consecuencia);
+      return `<tr>
+        <td><span style="font-family:'IBM Plex Mono',monospace;font-size:0.75rem;color:var(--accent)">${pt.nombre}</span></td>
+        <td><span style="font-family:'IBM Plex Mono',monospace;font-size:0.72rem;color:var(--text3)">${pt.anio}</span></td>
+        <td class="cell-sm"><div class="text-truncate">${h.proceso}</div></td>
+        <td class="cell-lg"><div class="text-wrap">${h.hallazgo}</div></td>
+        <td><div class="text-wrap" style="font-size:0.72rem;">${h.riesgo}</div></td>
+        <td><span style="font-size:0.75rem;color:var(--text2)">${h.probabilidad}</span></td>
+        <td><span style="font-size:0.75rem;color:var(--text2)">${h.consecuencia}</span></td>
+        <td><span class="risk-badge ${r.cls}">● ${r.nivel}</span></td>
+      </tr>`;
+    })
+  ).join('') || `<tr><td colspan="7" style="text-align:center;padding:24px;color:var(--text3)">Sin hallazgos registrados</td></tr>`;
+}
+
+// ══════════════════════════════════════════
+// HEAT MAP
+// ══════════════════════════════════════════
+function buildHeatmapData(hallazgos) {
+  const grid = {};
+  PROBS_ORD.forEach(p => CONS_ORD.forEach(c => { grid[p+'_'+c] = []; }));
+  hallazgos.forEach(h => {
+    const key = h.probabilidad + '_' + h.consecuencia;
+    if (grid[key] !== undefined) grid[key].push(h);
+  });
+  return grid;
+}
+
+function renderHeatmap(containerId, hallazgos) {
+  const grid = buildHeatmapData(hallazgos);
+  let html = `<table class="heatmap-table"><thead><tr>
+    <th colspan="2" style="text-align:left;padding-left:12px;">PROBABILIDAD</th>
+    ${CONS_ORD.map(c => `<th>${c}<br><span style="font-family:'IBM Plex Mono',monospace;color:var(--accent)">${CONS_MAP[c]}</span></th>`).join('')}
+  </tr></thead><tbody>`;
+
+  PROBS_ORD.forEach(p => {
+    html += `<tr><td class="hm-prob-label">${p}<br><span style="font-family:'IBM Plex Mono',monospace;color:var(--accent);font-size:0.9rem">${PROB_MAP[p]}</span></td>`;
+    html += `<td></td>`;
+    CONS_ORD.forEach(c => {
+      const r = nivelRiesgo(p, c);
+      const items = grid[p+'_'+c];
+      const tooltip = items.length > 0 ? items.map(h => h.hallazgo.substring(0,60)+'...').join('\n') : '';
+      html += `<td>
+        <div class="tooltip-wrap">
+          <div class="hm-cell risk-${r.cls}" title="${tooltip}">
+            <div class="hm-val">${r.val}</div>
+            <div class="hm-count ${items.length > 0 ? 'has-risks' : ''}">${items.length > 0 ? items.length + ' hallazgo' + (items.length>1?'s':'') : ''}</div>
+          </div>
+          ${tooltip ? `<div class="tooltip-box">${items.length} hallazgo(s)</div>` : ''}
+        </div>
+      </td>`;
+    });
+    html += '</tr>';
+  });
+
+  html += '</tbody></table>';
+  document.getElementById(containerId).innerHTML = html;
+}
+
+// ══════════════════════════════════════════
+// CONSOLIDADO
+// ══════════════════════════════════════════
+let consolidadoYearFilter = 'all';
+
+function renderConsolidado() {
+  // ── Build year chips ──
+  const years = getAvailableYears();
+  const bar = document.getElementById('consolidadoYearBar');
+  bar.innerHTML = '';
+
+  const allChip = document.createElement('button');
+  allChip.className = 'year-chip all' + (consolidadoYearFilter === 'all' ? ' active' : '');
+  allChip.textContent = 'Todos';
+  allChip.onclick = () => { consolidadoYearFilter = 'all'; renderConsolidado(); };
+  bar.appendChild(allChip);
+
+  years.forEach(y => {
+    const chip = document.createElement('button');
+    chip.className = 'year-chip' + (consolidadoYearFilter === y ? ' active' : '');
+    chip.textContent = y;
+    chip.onclick = () => { consolidadoYearFilter = y; renderConsolidado(); };
+    bar.appendChild(chip);
+  });
+
+  // ── Filter PTs by selected year ──
+  const pts = consolidadoYearFilter === 'all'
+    ? DATA.papelesDeTrabajo
+    : DATA.papelesDeTrabajo.filter(p => p.anio === consolidadoYearFilter);
+
+  const allH = pts.flatMap(p => p.hallazgos);
+
+  // ── Update titles ──
+  const yearLabel = consolidadoYearFilter === 'all' ? 'Todos los años' : consolidadoYearFilter;
+  document.getElementById('consolidadoTitle').textContent =
+    `🗺️ Matriz de Calor Consolidada — ${yearLabel}`;
+  document.getElementById('consolidadoResumenTitle').textContent =
+    `Resumen por nivel de riesgo — ${yearLabel}`;
+
+  // ── Render heatmap ──
+  renderHeatmap('heatmapConsolidado', allH);
+
+  // ── Render summary cards ──
+  const counts = { aceptable:0, tolerable:0, alto:0, extremo:0 };
+  allH.forEach(h => counts[nivelRiesgo(h.probabilidad, h.consecuencia).cls]++);
+  const total = allH.length || 1;
+
+  document.getElementById('consolidadoResumen').innerHTML = `
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px;">
+      ${[['aceptable','Aceptable','var(--risk-aceptable)'],
+         ['tolerable','Tolerable','var(--risk-tolerable)'],
+         ['alto','Alto','var(--risk-alto)'],
+         ['extremo','Extremo','var(--risk-extremo)']].map(([cls,lbl,col]) => `
+        <div style="background:var(--surface2);border:1px solid var(--border);
+          border-left:3px solid ${col};border-radius:7px;padding:14px;">
+          <div style="font-family:'IBM Plex Mono',monospace;font-size:1.6rem;
+            font-weight:500;color:${col}">${counts[cls]}</div>
+          <div style="font-size:0.72rem;color:var(--text3);text-transform:uppercase;
+            letter-spacing:0.06em;margin-top:3px;">${lbl}</div>
+          <div style="font-size:0.78rem;color:var(--text2);margin-top:4px;">
+            ${Math.round(counts[cls]/total*100)}% del total</div>
+        </div>`).join('')}
+    </div>
+    <div style="margin-top:14px;font-size:0.78rem;color:var(--text3)">
+      <strong style="color:var(--text)">${allH.length} hallazgo(s)</strong>
+      en <strong style="color:var(--text)">${pts.length} papel(es) de trabajo</strong>
+      ${consolidadoYearFilter !== 'all'
+        ? `· <span style="color:var(--accent);font-family:'IBM Plex Mono',monospace">📅 ${consolidadoYearFilter}</span>`
+        : `· ${years.length} año(s)`}
+    </div>
+  `;
+}
+
+// ══════════════════════════════════════════
+// PT PAGE
+// ══════════════════════════════════════════
+function renderPT(ptId) {
+  const pt = DATA.papelesDeTrabajo.find(p => p.id === ptId);
+  if (!pt) return;
+  const pageEl = document.getElementById('page-pt-' + ptId);
+  const counts = { aceptable:0, tolerable:0, alto:0, extremo:0 };
+  pt.hallazgos.forEach(h => counts[nivelRiesgo(h.probabilidad, h.consecuencia).cls]++);
+
+  pageEl.innerHTML = `
+    <!-- Header info -->
+    <div class="card">
+      <div class="card-header">
+        <div style="display:flex;align-items:center;gap:10px;flex:1;">
+          <span class="card-title">📋 ${pt.nombre} — ${pt.proceso}</span>
+          <span style="background:var(--accent-glow);border:1px solid rgba(79,142,247,0.3);color:var(--accent);
+            font-size:0.7rem;font-family:'IBM Plex Mono',monospace;padding:2px 8px;border-radius:10px;">
+            📅 ${pt.anio}
+          </span>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-ghost btn-sm" onclick="abrirDuplicarPT('${ptId}')" title="Duplicar a otro año">⎘ Duplicar</button>
+          <button class="btn btn-ghost btn-sm" onclick="editarPT('${ptId}')">✏️ Editar</button>
+          <button class="btn btn-danger btn-sm" onclick="eliminarPT('${ptId}')">🗑 Eliminar</button>
+        </div>
+      </div>
+      <div class="card-body">
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr 1fr;gap:12px;font-size:0.8rem;">
+          <div><div style="color:var(--text3);font-size:0.68rem;text-transform:uppercase;letter-spacing:0.07em;margin-bottom:3px;">Año</div><div style="font-family:'IBM Plex Mono',monospace;color:var(--accent)">${pt.anio}</div></div>
+          <div><div style="color:var(--text3);font-size:0.68rem;text-transform:uppercase;letter-spacing:0.07em;margin-bottom:3px;">Auditor</div><div>${pt.auditor||'—'}</div></div>
+          <div><div style="color:var(--text3);font-size:0.68rem;text-transform:uppercase;letter-spacing:0.07em;margin-bottom:3px;">Analista</div><div>${pt.analista||'—'}</div></div>
+          <div><div style="color:var(--text3);font-size:0.68rem;text-transform:uppercase;letter-spacing:0.07em;margin-bottom:3px;">Fecha inicio</div><div>${pt.fechaInicio||'—'}</div></div>
+          <div><div style="color:var(--text3);font-size:0.68rem;text-transform:uppercase;letter-spacing:0.07em;margin-bottom:3px;">Fecha fin</div><div>${pt.fechaFin||'—'}</div></div>
+        </div>
+        ${pt.objetivo ? `<div style="margin-top:12px;font-size:0.82rem;color:var(--text2);border-top:1px solid var(--border);padding-top:12px;line-height:1.5;">${pt.objetivo}</div>` : ''}
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stat-grid">
+      <div class="stat-card aceptable"><div class="stat-value" style="color:var(--risk-aceptable)">${counts.aceptable}</div><div class="stat-label">Aceptable</div></div>
+      <div class="stat-card tolerable"><div class="stat-value" style="color:var(--risk-tolerable)">${counts.tolerable}</div><div class="stat-label">Tolerable</div></div>
+      <div class="stat-card alto"><div class="stat-value" style="color:var(--risk-alto)">${counts.alto}</div><div class="stat-label">Alto</div></div>
+      <div class="stat-card extremo"><div class="stat-value" style="color:var(--risk-extremo)">${counts.extremo}</div><div class="stat-label">Extremo</div></div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('hallazgos','${ptId}',this)">Hallazgos (${pt.hallazgos.length})</button>
+      <button class="tab-btn" onclick="switchTab('mapa','${ptId}',this)">Mapa de Calor</button>
+    </div>
+
+    <!-- Tab: hallazgos -->
+    <div class="tab-content active" id="tab-hallazgos-${ptId}">
+      <div style="display:flex;justify-content:flex-end;margin-bottom:12px;">
+        <button class="btn btn-primary btn-sm" onclick="openModalHallazgo('${ptId}')">➕ Agregar hallazgo</button>
+      </div>
+      <div class="card" style="padding:0;overflow-x:auto;">
+        <table class="data-table">
+          <thead><tr>
+            <th>#</th><th>Proceso / Procedimiento</th><th>Hallazgo</th><th>Tipo Riesgo</th>
+            <th>Prob.</th><th>Consecuencia</th><th>Nivel</th><th>Evidencias</th><th>Acciones</th>
+          </tr></thead>
+          <tbody>
+            ${pt.hallazgos.length === 0 ? `<tr><td colspan="9" style="text-align:center;padding:32px;color:var(--text3)">Sin hallazgos. Agrega el primero.</td></tr>` :
+              pt.hallazgos.map((h,i) => {
+                const r = nivelRiesgo(h.probabilidad, h.consecuencia);
+                const evLinks = (h.evidencias||[]).map(e => {
+                  const fullUrl = e.url.startsWith('http') ? e.url : API_BASE + e.url;
+                  return `<a href="${fullUrl}" target="_blank" style="display:flex;align-items:center;gap:4px;
+                    color:var(--accent);font-size:0.72rem;text-decoration:none;white-space:nowrap;
+                    padding:2px 6px;background:var(--accent-glow);border-radius:4px;margin-bottom:2px;"
+                    title="${e.nombre}">
+                    ${_iconoEvidencia(e.tipo)} ${e.nombre.length>20 ? e.nombre.substring(0,18)+'…' : e.nombre}
+                  </a>`;
+                }).join('');
+                return `<tr>
+                  <td style="font-family:'IBM Plex Mono',monospace;color:var(--text3);font-size:0.75rem">${i+1}</td>
+                  <td>
+                    <div style="font-weight:500;font-size:0.82rem">${h.proceso}</div>
+                    <div style="font-size:0.72rem;color:var(--text3)">${h.procedimiento}</div>
+                  </td>
+                  <td class="cell-lg"><div class="text-wrap">${h.hallazgo}</div></td>
+                  <td><div class="text-wrap" style="font-size:0.72rem;">${h.riesgo}</div></td>
+                  <td><span style="font-size:0.75rem">${h.probabilidad}</span></td>
+                  <td><span style="font-size:0.75rem">${h.consecuencia}</span></td>
+                  <td><span class="risk-badge ${r.cls}">● ${r.nivel}<br><span style="font-family:'IBM Plex Mono',monospace;font-size:0.68rem">${r.val}</span></span></td>
+                  <td style="min-width:120px">
+                    ${evLinks || '<span style="color:var(--text3);font-size:0.72rem">—</span>'}
+                  </td>
+                  <td>
+                    <div style="display:flex;gap:4px;">
+                      <button class="btn btn-ghost btn-sm" onclick="editarHallazgo('${ptId}',${h.id})">✏️</button>
+                      <button class="btn btn-danger btn-sm" onclick="eliminarHallazgo('${ptId}',${h.id})">🗑</button>
+                    </div>
+                  </td>
+                </tr>`;
+              }).join('')
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Tab: mapa de calor -->
+    <div class="tab-content" id="tab-mapa-${ptId}">
+      <div class="card">
+        <div class="card-header"><span class="card-title">Mapa de Calor — ${pt.nombre}</span></div>
+        <div class="card-body">
+          <div class="legend-row">
+            <div class="legend-item"><div class="legend-dot" style="background:var(--risk-aceptable)"></div> Aceptable (1–3)</div>
+            <div class="legend-item"><div class="legend-dot" style="background:var(--risk-tolerable)"></div> Tolerable (4–8)</div>
+            <div class="legend-item"><div class="legend-dot" style="background:var(--risk-alto)"></div> Alto (9–16)</div>
+            <div class="legend-item"><div class="legend-dot" style="background:var(--risk-extremo)"></div> Extremo (20–80)</div>
+          </div>
+          <div class="heatmap-wrap" id="heatmap-${ptId}"></div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  // render heatmap for this PT
+  setTimeout(() => renderHeatmap('heatmap-' + ptId, pt.hallazgos), 50);
+}
+
+function switchTab(tab, ptId, btn) {
+  document.getElementById('tab-hallazgos-' + ptId).classList.remove('active');
+  document.getElementById('tab-mapa-' + ptId).classList.remove('active');
+  document.getElementById('tab-' + tab + '-' + ptId).classList.add('active');
+  btn.closest('.tabs').querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  if (tab === 'mapa') renderHeatmap('heatmap-' + ptId, DATA.papelesDeTrabajo.find(p=>p.id===ptId).hallazgos);
+}
+
+// ══════════════════════════════════════════
+// MODAL — NUEVO / EDITAR PT (uses CRUD fns)
+// ══════════════════════════════════════════
+function openModalNuevoPT(ptId) {
+  editingPTId = ptId || null;
+  const FIELDS = ['nuevoPTNombre','nuevoPTAnio','nuevoPTProceso','nuevoPTObjetivo',
+                  'nuevoPTAuditor','nuevoPTAnalista','nuevoPTFechaInicio','nuevoPTFechaFin'];
+  if (ptId) {
+    const pt = DATA.papelesDeTrabajo.find(p => p.id === ptId);
+    document.querySelector('#modalNuevoPT .modal-title').textContent = '✏️ Editar Papel de Trabajo';
+    document.getElementById('nuevoPTNombre').value     = pt.nombre;
+    document.getElementById('nuevoPTAnio').value       = pt.anio ?? new Date().getFullYear();
+    document.getElementById('nuevoPTProceso').value    = pt.proceso;
+    document.getElementById('nuevoPTObjetivo').value   = pt.objetivo||'';
+    document.getElementById('nuevoPTAuditor').value    = pt.auditor||'';
+    document.getElementById('nuevoPTAnalista').value   = pt.analista||'';
+    document.getElementById('nuevoPTFechaInicio').value= pt.fechaInicio||'';
+    document.getElementById('nuevoPTFechaFin').value   = pt.fechaFin||'';
+  } else {
+    document.querySelector('#modalNuevoPT .modal-title').textContent = '➕ Nuevo Papel de Trabajo';
+    FIELDS.forEach(id => document.getElementById(id).value = '');
+    document.getElementById('nuevoPTAnio').value = new Date().getFullYear();
+  }
+  document.getElementById('modalNuevoPT').classList.add('open');
+}
+
+function _readPTForm() {
+  return {
+    nombre:     document.getElementById('nuevoPTNombre').value.trim(),
+    anio:       Number(document.getElementById('nuevoPTAnio').value),
+    proceso:    document.getElementById('nuevoPTProceso').value.trim(),
+    objetivo:   document.getElementById('nuevoPTObjetivo').value,
+    auditor:    document.getElementById('nuevoPTAuditor').value || DATA.auditor,
+    analista:   document.getElementById('nuevoPTAnalista').value || DATA.analista,
+    fechaInicio:document.getElementById('nuevoPTFechaInicio').value,
+    fechaFin:   document.getElementById('nuevoPTFechaFin').value,
+  };
+}
+
+function crearPT() {
+  try {
+    const fields = _readPTForm();
+    if (editingPTId) {
+      updatePT(editingPTId, fields);
+      renderSidebar();
+      closeModal('modalNuevoPT');
+      showPage('pt', editingPTId);
+    } else {
+      const newPT = createPT(fields);
+      renderSidebar();
+      closeModal('modalNuevoPT');
+      showPage('pt', newPT.id);
+    }
+  } catch(e) { alert('Error: ' + e.message); }
+}
+
+function editarPT(ptId) { openModalNuevoPT(ptId); }
+
+function eliminarPT(ptId) {
+  const pt = DATA.papelesDeTrabajo.find(p => p.id === ptId);
+  if (!confirm(`¿Eliminar "${pt.nombre}" (${pt.anio})? Esta acción no se puede deshacer.`)) return;
+  deletePT(ptId);
+  renderSidebar();
+  showPage('dashboard');
+}
+
+// BONUS — duplicate PT dialog
+function abrirDuplicarPT(ptId) {
+  const pt = DATA.papelesDeTrabajo.find(p => p.id === ptId);
+  const targetYear = prompt(`Duplicar "${pt.nombre}" (${pt.anio}) al año:`, pt.anio + 1);
+  if (!targetYear) return;
+  const y = Number(targetYear);
+  if (isNaN(y) || y < 2000 || y > 2100) { alert('Año inválido'); return; }
+  try {
+    const copy = duplicatePT(ptId, y);
+    renderSidebar();
+    showPage('pt', copy.id);
+    alert(`✅ Papel de trabajo duplicado: "${copy.nombre}"`);
+  } catch(e) { alert('Error al duplicar: ' + e.message); }
+}
+
+// ══════════════════════════════════════════
+// MODAL — HALLAZGO
+// ══════════════════════════════════════════
+function openModalHallazgo(ptId, hallazgoId) {
+  editingPTId = ptId;
+  editingHallazgoId = hallazgoId || null;
+  const fields = ['hProceso','hProcedimiento','hFuncion','hObservaciones','hHallazgo','hRiesgo','hRecomendacion','hSoporte','hProbabilidad','hConsecuencia'];
+
+  // Reset file input and previews
+  document.getElementById('hEvidencias').value = '';
+  document.getElementById('hEvidenciasPreview').innerHTML = '';
+  _pendingFiles = [];
+
+  if (hallazgoId) {
+    const pt = DATA.papelesDeTrabajo.find(p => p.id === ptId);
+    const h = pt.hallazgos.find(h2 => h2.id === hallazgoId);
+    document.getElementById('modalHallazgoTitle').textContent = '✏️ Editar Hallazgo';
+    document.getElementById('hProceso').value = h.proceso;
+    document.getElementById('hProcedimiento').value = h.procedimiento;
+    document.getElementById('hFuncion').value = h.funcion;
+    document.getElementById('hObservaciones').value = h.observaciones||'';
+    document.getElementById('hHallazgo').value = h.hallazgo;
+    document.getElementById('hRiesgo').value = h.riesgo||'';
+    document.getElementById('hRecomendacion').value = h.recomendacion||'';
+    document.getElementById('hSoporte').value = h.soporte||'';
+    document.getElementById('hProbabilidad').value = h.probabilidad;
+    document.getElementById('hConsecuencia').value = h.consecuencia;
+    updateNivelPreview();
+    // Show existing evidencias
+    _renderEvidenciasExistentes(h.evidencias || []);
+  } else {
+    document.getElementById('modalHallazgoTitle').textContent = '➕ Registrar Hallazgo';
+    fields.forEach(id => document.getElementById(id).value = '');
+    document.getElementById('nivelRiesgoPreview').style.display = 'none';
+    document.getElementById('hEvidenciasExistentes').innerHTML = '';
+  }
+  document.getElementById('modalHallazgo').classList.add('open');
+}
+
+function editarHallazgo(ptId, hallazgoId) { openModalHallazgo(ptId, hallazgoId); }
+
+document.getElementById('hProbabilidad').addEventListener('change', updateNivelPreview);
+document.getElementById('hConsecuencia').addEventListener('change', updateNivelPreview);
+
+function updateNivelPreview() {
+  const p = document.getElementById('hProbabilidad').value;
+  const c = document.getElementById('hConsecuencia').value;
+  const prev = document.getElementById('nivelRiesgoPreview');
+  if (!p || !c) { prev.style.display = 'none'; return; }
+  const r = nivelRiesgo(p, c);
+  const colors = { aceptable:['rgba(26,138,74,0.2)','#5dd48a'], tolerable:['rgba(212,160,23,0.2)','#f0c040'], alto:['rgba(224,123,32,0.2)','#f0a050'], extremo:['rgba(214,60,60,0.2)','#ff7070'] };
+  const [bg, fg] = colors[r.cls];
+  prev.style.display = 'block';
+  prev.style.background = bg;
+  prev.style.color = fg;
+  prev.innerHTML = `● Nivel de riesgo: <strong>${r.nivel}</strong> (${PROB_MAP[p]} × ${CONS_MAP[c]} = ${r.val})`;
+}
+
+function _readHallazgoForm() {
+  return {
+    proceso:       document.getElementById('hProceso').value.trim(),
+    procedimiento: document.getElementById('hProcedimiento').value.trim(),
+    funcion:       document.getElementById('hFuncion').value.trim(),
+    observaciones: document.getElementById('hObservaciones').value,
+    hallazgo:      document.getElementById('hHallazgo').value.trim(),
+    riesgo:        document.getElementById('hRiesgo').value,
+    recomendacion: document.getElementById('hRecomendacion').value,
+    soporte:       document.getElementById('hSoporte').value,
+    probabilidad:  document.getElementById('hProbabilidad').value,
+    consecuencia:  document.getElementById('hConsecuencia').value,
+  };
+}
+
+async function guardarHallazgo() {
+  try {
+    const fields = _readHallazgoForm();
+
+    // 1. Upload new files first (if any)
+    let nuevasEvidencias = [];
+    if (_pendingFiles.length > 0) {
+      showToast('📤 Subiendo evidencias...', 'info');
+      nuevasEvidencias = await _uploadFiles(_pendingFiles);
+    }
+
+    // 2. Merge with existing evidencias (kept from edit mode)
+    const existentes = _getEvidenciasExistentes();
+    fields.evidencias = [...existentes, ...nuevasEvidencias];
+
+    // 3. Save hallazgo with evidencias via existing CRUD
+    if (editingHallazgoId) {
+      updateHallazgo(editingPTId, editingHallazgoId, fields);
+    } else {
+      createHallazgo(editingPTId, fields);
+    }
+
+    closeModal('modalHallazgo');
+    renderSidebar();
+    renderPT(editingPTId);
+  } catch(e) { alert('Error: ' + e.message); }
+}
+
+function eliminarHallazgo(ptId, hallazgoId) {
+  if (!confirm('¿Eliminar este hallazgo?')) return;
+  deleteHallazgo(ptId, hallazgoId);
+  renderSidebar();
+  renderPT(ptId);
+}
+
+// ══════════════════════════════════════════
+// UTILS
+// ══════════════════════════════════════════
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+document.querySelectorAll('.modal-overlay').forEach(m => {
+  m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); });
+});
+
+function exportarDatos() {
+  const blob = new Blob([JSON.stringify(DATA, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = 'auditoria_' + new Date().toISOString().slice(0,10) + '.json';
+  a.click();
+}
+
+// ══════════════════════════════════════════
+// TOAST NOTIFICATIONS
+// ══════════════════════════════════════════
+let _toastTimer = null;
+function showToast(msg, type = 'ok') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'show ' + type;
+  clearTimeout(_toastTimer);
+  _toastTimer = setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// ══════════════════════════════════════════
+// EVIDENCIAS — upload + preview helpers
+// ══════════════════════════════════════════
+
+const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
+const ALLOWED_TYPES = {
+  'application/pdf':                                                         '📄',
+  'application/vnd.ms-excel':                                               '📊',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':      '📊',
+  'application/msword':                                                      '📝',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document':'📝',
+};
+const ALLOWED_EXTS = ['.pdf','.xls','.xlsx','.doc','.docx'];
+
+let _pendingFiles = []; // File objects waiting to upload
+
+// Icon helper used in table rendering
+function _iconoEvidencia(tipo) {
+  return ALLOWED_TYPES[tipo] || '📎';
+}
+
+// Validate a single File object — returns error string or null
+function _validateFile(file) {
+  const ext = '.' + file.name.split('.').pop().toLowerCase();
+  if (!ALLOWED_EXTS.includes(ext)) return `Tipo no permitido: ${file.name}`;
+  if (file.size > MAX_FILE_SIZE)   return `Excede 5 MB: ${file.name}`;
+  return null;
+}
+
+// Called when user selects files via input or drag-drop
+function previewFiles(fileList) {
+  const files = Array.from(fileList);
+  const errors = [];
+  const valid  = [];
+
+  files.forEach(f => {
+    const e = _validateFile(f);
+    if (e) errors.push(e);
+    else   valid.push(f);
+  });
+
+  if (errors.length) alert('Archivos rechazados:\n' + errors.join('\n'));
+
+  // Merge with existing pending (avoid duplicates by name)
+  valid.forEach(f => {
+    if (!_pendingFiles.find(p => p.name === f.name)) _pendingFiles.push(f);
+  });
+
+  _renderPendingPreview();
+}
+
+function handleDrop(event) {
+  event.preventDefault();
+  document.getElementById('dropZone').style.borderColor = 'var(--border2)';
+  previewFiles(event.dataTransfer.files);
+}
+
+function _renderPendingPreview() {
+  const container = document.getElementById('hEvidenciasPreview');
+  container.innerHTML = _pendingFiles.length === 0 ? '' :
+    _pendingFiles.map((f, i) => `
+      <div style="display:flex;align-items:center;gap:8px;padding:6px 10px;
+        background:var(--surface3);border-radius:6px;font-size:0.78rem;">
+        <span>${_iconoEvidencia(f.type)}</span>
+        <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${f.name}</span>
+        <span style="color:var(--text3)">${(f.size/1024).toFixed(0)} KB</span>
+        <span style="color:var(--accent);font-size:0.65rem;background:var(--accent-glow);
+          padding:1px 6px;border-radius:8px;">nuevo</span>
+        <button onclick="_removePending(${i})" style="background:none;border:none;
+          cursor:pointer;color:var(--text3);font-size:0.8rem;padding:0 2px;">✕</button>
+      </div>`).join('');
+}
+
+function _removePending(i) {
+  _pendingFiles.splice(i, 1);
+  _renderPendingPreview();
+}
+
+// Show existing evidencias in edit mode with option to remove
+function _renderEvidenciasExistentes(evidencias) {
+  const container = document.getElementById('hEvidenciasExistentes');
+  if (!evidencias || evidencias.length === 0) { container.innerHTML = ''; return; }
+  container.innerHTML = `
+    <div style="font-size:0.7rem;color:var(--text3);margin-bottom:4px;
+      text-transform:uppercase;letter-spacing:0.06em;">Evidencias existentes</div>
+    ${evidencias.map((e, i) => `
+      <div id="ev-existing-${i}" style="display:flex;align-items:center;gap:8px;
+        padding:6px 10px;background:var(--surface3);border-radius:6px;
+        font-size:0.78rem;margin-bottom:3px;">
+        <span>${_iconoEvidencia(e.tipo)}</span>
+        <a href="${e.url.startsWith('http') ? e.url : API_BASE + e.url}" target="_blank" style="flex:1;color:var(--accent);
+          text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${e.nombre}</a>
+        <button onclick="_removeExisting(${i})" style="background:none;border:none;
+          cursor:pointer;color:var(--text3);font-size:0.8rem;padding:0 2px;"
+          title="Quitar esta evidencia">✕</button>
+      </div>`).join('')}`;
+}
+
+function _removeExisting(i) {
+  const row = document.getElementById('ev-existing-' + i);
+  if (row) row.style.opacity = '0.35';
+  row.dataset.removed = 'true';
+}
+
+// Returns evidencias still not removed in edit mode
+function _getEvidenciasExistentes() {
+  if (!editingHallazgoId) return [];
+  const pt = DATA.papelesDeTrabajo.find(p => p.id === editingPTId);
+  const h  = pt?.hallazgos.find(h2 => h2.id === editingHallazgoId);
+  if (!h?.evidencias) return [];
+  return h.evidencias.filter((_, i) => {
+    const row = document.getElementById('ev-existing-' + i);
+    return !row?.dataset.removed;
+  });
+}
+
+// POST files to /api/upload — returns array of evidencia metadata
+async function _uploadFiles(files) {
+  const formData = new FormData();
+  files.forEach(f => formData.append('files', f));
+
+  const res = await fetch(API_BASE + '/api/upload', {
+    method: 'POST',
+    body: formData,
+  });
+
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new Error(data.error || 'Error al subir archivos (HTTP ' + res.status + ')');
+  }
+
+  const data = await res.json();
+  return data.evidencias; // [{ nombre, url, tipo }]
+}
+
+// ══════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════
+
+// Check server connection
+fetch(API_BASE + '/api/data')
+  .then(r => {
+    const el = document.getElementById('connStatus');
+    if (r.ok) {
+      el.textContent = '🟢 data.json conectado';
+      el.style.color = 'var(--risk-aceptable)';
+      el.style.background = 'var(--risk-aceptable-bg)';
+    } else { throw new Error(); }
+  })
+  .catch(() => {
+    const el = document.getElementById('connStatus');
+    el.textContent = '🔴 sin servidor — ejecuta: node server.js';
+    el.style.color = 'var(--risk-extremo)';
+    el.style.background = 'var(--risk-extremo-bg)';
+    el.style.maxWidth = '280px';
+  });
+
+renderSidebar();
+renderDashboard();
+</script>
+<div id="toast"></div>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "name": "auditpro",
+  "version": "3.0.0",
+  "description": "Programa de Auditoría Interna — MySQL",
+  "main": "server.js",
+  "scripts": {
+    "start":   "node server.js",
+    "migrate": "node migrate.js"
+  },
+  "dependencies": {
+    "multer":  "^1.4.5-lts.1",
+    "mysql2":  "^3.11.0"
+  }
+}
