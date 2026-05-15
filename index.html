@@ -159,14 +159,14 @@ body {
 
 /* ── HEAT MAP ── */
 .heatmap-wrap { overflow-x: auto; }
-.heatmap-table { border-collapse: collapse; font-size: 0.78rem; min-width: 500px; }
+.heatmap-table { border-collapse: collapse; font-size: 0.78rem; }
 .heatmap-table th, .heatmap-table td {
   border: 1px solid var(--border); padding: 0;
-  text-align: center; min-width: 80px;
+  text-align: center;
 }
 .heatmap-table th { padding: 8px 10px; background: var(--surface3); color: var(--text2); font-weight: 500; }
 .hm-cell {
-  width: 80px; height: 60px; cursor: pointer;
+  width: 100%; min-width: 80px; height: 60px; cursor: pointer;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: 3px; transition: all 0.15s; position: relative;
 }
@@ -354,7 +354,7 @@ select { cursor: pointer; }
       <div class="brand">
         <div class="brand-icon">🔍</div>
         <div>
-          <div class="brand-name">AuditPro</div>
+          <div class="brand-name">REDAuditPro</div>
           <div class="brand-sub">Auditoría Interna</div>
         </div>
       </div>
@@ -366,7 +366,7 @@ select { cursor: pointer; }
         <span class="nav-icon">📊</span> Dashboard
       </button>
       <button class="nav-item" onclick="showPage('consolidado')" id="nav-consolidado">
-        <span class="nav-icon">🗺️</span> Matriz Consolidada
+        <span class="nav-icon">🗺️</span> Matriz de Riesgo Consolidada
       </button>
     </div>
 
@@ -436,7 +436,7 @@ select { cursor: pointer; }
         <div class="card">
           <div class="card-header">
             <div>
-              <div class="card-title" id="consolidadoTitle">🗺️ Matriz de Calor Consolidada — Todos los años</div>
+              <div class="card-title" id="consolidadoTitle">🗺️ Matriz de Riesgo Consolidada — Todos los años</div>
               <div style="font-size:0.72rem;color:var(--text3);margin-top:2px;">Suma de hallazgos de los papeles de trabajo filtrados</div>
             </div>
           </div>
@@ -447,10 +447,10 @@ select { cursor: pointer; }
               <div id="consolidadoYearBar" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
             </div>
             <div class="legend-row">
-              <div class="legend-item"><div class="legend-dot" style="background:var(--risk-aceptable)"></div> Aceptable (1–3)</div>
-              <div class="legend-item"><div class="legend-dot" style="background:var(--risk-tolerable)"></div> Tolerable (4–8)</div>
-              <div class="legend-item"><div class="legend-dot" style="background:var(--risk-alto)"></div> Alto (9–16)</div>
-              <div class="legend-item"><div class="legend-dot" style="background:var(--risk-extremo)"></div> Extremo (20–80)</div>
+              <div class="legend-item"><div class="legend-dot" style="background:var(--risk-aceptable)"></div> Aceptable (1–4)</div>
+              <div class="legend-item"><div class="legend-dot" style="background:var(--risk-tolerable)"></div> Tolerable (5–15)</div>
+              <div class="legend-item"><div class="legend-dot" style="background:var(--risk-alto)"></div> Alto (16–31)</div>
+              <div class="legend-item"><div class="legend-dot" style="background:var(--risk-extremo)"></div> Extremo (32–80)</div>
             </div>
             <div class="heatmap-wrap"><div id="heatmapConsolidado"></div></div>
           </div>
@@ -620,9 +620,9 @@ const CONS_ORD   = ['INSIGNIFICANTE','MENOR','CRITICO','MAYOR','CATASTROFICO'];
 
 function nivelRiesgo(prob, cons) {
   const v = PROB_MAP[prob] * CONS_MAP[cons];
-  if (v >= 20) return { nivel:'Extremo', cls:'extremo', val:v };
-  if (v >= 9)  return { nivel:'Alto',    cls:'alto',    val:v };
-  if (v >= 4)  return { nivel:'Tolerable',cls:'tolerable',val:v };
+  if (v >= 32) return { nivel:'Extremo',   cls:'extremo',   val:v };
+  if (v >= 16) return { nivel:'Alto',      cls:'alto',      val:v };
+  if (v >= 5)  return { nivel:'Tolerable', cls:'tolerable', val:v };
   return { nivel:'Aceptable', cls:'aceptable', val:v };
 }
 
@@ -695,6 +695,23 @@ let currentPTId = null;
 let editingHallazgoId = null;
 let editingPTId = null;
 let activeYearFilter = 'all';   // 'all' | number
+const ptNivelSort = {};         // { [ptId]: 'desc' | 'asc' | null }
+
+function toggleNivelSort(ptId) {
+  const cur = ptNivelSort[ptId] || null;
+  ptNivelSort[ptId] = cur === 'desc' ? 'asc' : 'desc';
+  renderPT(ptId);
+}
+
+function _sortHallazgos(hallazgos, ptId) {
+  const dir = ptNivelSort[ptId] || null;
+  if (!dir) return hallazgos;
+  return [...hallazgos].sort((a, b) => {
+    const va = nivelRiesgo(a.probabilidad, a.consecuencia).val;
+    const vb = nivelRiesgo(b.probabilidad, b.consecuencia).val;
+    return dir === 'desc' ? vb - va : va - vb;
+  });
+}
 
 // ══════════════════════════════════════════
 // CRUD — Papeles de Trabajo (reusable fns)
@@ -988,13 +1005,12 @@ function buildHeatmapData(hallazgos) {
 function renderHeatmap(containerId, hallazgos) {
   const grid = buildHeatmapData(hallazgos);
   let html = `<table class="heatmap-table"><thead><tr>
-    <th colspan="2" style="text-align:left;padding-left:12px;">PROBABILIDAD</th>
+    <th style="text-align:left;padding-left:12px;">PROBABILIDAD</th>
     ${CONS_ORD.map(c => `<th>${c}<br><span style="font-family:'IBM Plex Mono',monospace;color:var(--accent)">${CONS_MAP[c]}</span></th>`).join('')}
   </tr></thead><tbody>`;
 
   PROBS_ORD.forEach(p => {
     html += `<tr><td class="hm-prob-label">${p}<br><span style="font-family:'IBM Plex Mono',monospace;color:var(--accent);font-size:0.9rem">${PROB_MAP[p]}</span></td>`;
-    html += `<td></td>`;
     CONS_ORD.forEach(c => {
       const r = nivelRiesgo(p, c);
       const items = grid[p+'_'+c];
@@ -1111,6 +1127,7 @@ function renderPT(ptId) {
           </span>
         </div>
         <div style="display:flex;gap:8px;">
+          <button class="btn btn-success btn-sm" onclick="generarInformeDoc('${ptId}')" title="Descargar informe Word">📄 Generar Informe</button>
           <button class="btn btn-ghost btn-sm" onclick="abrirDuplicarPT('${ptId}')" title="Duplicar a otro año">⎘ Duplicar</button>
           <button class="btn btn-ghost btn-sm" onclick="editarPT('${ptId}')">✏️ Editar</button>
           <button class="btn btn-danger btn-sm" onclick="eliminarPT('${ptId}')">🗑 Eliminar</button>
@@ -1139,7 +1156,7 @@ function renderPT(ptId) {
     <!-- Tabs -->
     <div class="tabs">
       <button class="tab-btn active" onclick="switchTab('hallazgos','${ptId}',this)">Hallazgos (${pt.hallazgos.length})</button>
-      <button class="tab-btn" onclick="switchTab('mapa','${ptId}',this)">Mapa de Calor</button>
+      <button class="tab-btn" onclick="switchTab('mapa','${ptId}',this)">Matriz de Riesgo</button>
     </div>
 
     <!-- Tab: hallazgos -->
@@ -1151,11 +1168,24 @@ function renderPT(ptId) {
         <table class="data-table">
           <thead><tr>
             <th>#</th><th>Proceso / Procedimiento</th><th>Hallazgo</th><th>Tipo Riesgo</th>
-            <th>Prob.</th><th>Consecuencia</th><th>Nivel</th><th>Evidencias</th><th>Acciones</th>
+            <th>Prob.</th><th>Consecuencia</th>
+            <th>
+              <button onclick="toggleNivelSort('${ptId}')" style="
+                background:none;border:none;cursor:pointer;color:inherit;
+                font:inherit;font-size:0.7rem;font-weight:600;
+                text-transform:uppercase;letter-spacing:0.07em;
+                display:flex;align-items:center;gap:4px;padding:0;">
+                Nivel
+                <span style="font-size:0.8rem;color:var(--accent)">
+                  ${ ptNivelSort[ptId] === 'desc' ? '↓' : ptNivelSort[ptId] === 'asc' ? '↑' : '↕' }
+                </span>
+              </button>
+            </th>
+            <th>Evidencias</th><th>Acciones</th>
           </tr></thead>
           <tbody>
             ${pt.hallazgos.length === 0 ? `<tr><td colspan="9" style="text-align:center;padding:32px;color:var(--text3)">Sin hallazgos. Agrega el primero.</td></tr>` :
-              pt.hallazgos.map((h,i) => {
+              _sortHallazgos(pt.hallazgos, ptId).map((h,i) => {
                 const r = nivelRiesgo(h.probabilidad, h.consecuencia);
                 const evLinks = (h.evidencias||[]).map(e => {
                   const fullUrl = e.url.startsWith('http') ? e.url : API_BASE + e.url;
@@ -1197,13 +1227,13 @@ function renderPT(ptId) {
     <!-- Tab: mapa de calor -->
     <div class="tab-content" id="tab-mapa-${ptId}">
       <div class="card">
-        <div class="card-header"><span class="card-title">Mapa de Calor — ${pt.nombre}</span></div>
+        <div class="card-header"><span class="card-title">Matriz de Riesgo — ${pt.nombre}</span></div>
         <div class="card-body">
           <div class="legend-row">
-            <div class="legend-item"><div class="legend-dot" style="background:var(--risk-aceptable)"></div> Aceptable (1–3)</div>
-            <div class="legend-item"><div class="legend-dot" style="background:var(--risk-tolerable)"></div> Tolerable (4–8)</div>
-            <div class="legend-item"><div class="legend-dot" style="background:var(--risk-alto)"></div> Alto (9–16)</div>
-            <div class="legend-item"><div class="legend-dot" style="background:var(--risk-extremo)"></div> Extremo (20–80)</div>
+            <div class="legend-item"><div class="legend-dot" style="background:var(--risk-aceptable)"></div> Aceptable (1–4)</div>
+            <div class="legend-item"><div class="legend-dot" style="background:var(--risk-tolerable)"></div> Tolerable (5–15)</div>
+            <div class="legend-item"><div class="legend-dot" style="background:var(--risk-alto)"></div> Alto (16–31)</div>
+            <div class="legend-item"><div class="legend-dot" style="background:var(--risk-extremo)"></div> Extremo (32–80)</div>
           </div>
           <div class="heatmap-wrap" id="heatmap-${ptId}"></div>
         </div>
@@ -1422,6 +1452,33 @@ function closeModal(id) {
 document.querySelectorAll('.modal-overlay').forEach(m => {
   m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); });
 });
+
+// ══════════════════════════════════════════
+// GENERAR INFORME .docx
+// ══════════════════════════════════════════
+async function generarInformeDoc(ptId) {
+  const pt = DATA.papelesDeTrabajo.find(p => p.id === ptId);
+  if (!pt) return;
+  showToast('📄 Generando informe...', 'info');
+  try {
+    const res = await fetch(`${API_BASE}/api/informe/${encodeURIComponent(ptId)}`);
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || 'Error HTTP ' + res.status);
+    }
+    const blob = await res.blob();
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href     = url;
+    a.download = `Informe_${pt.nombre}_${pt.proceso}.docx`.replace(/[^a-zA-Z0-9_\-\.]/g, '_');
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('✅ Informe descargado', 'ok');
+  } catch (e) {
+    console.error('Error generando informe:', e);
+    showToast('❌ Error: ' + e.message, 'error');
+  }
+}
 
 function exportarDatos() {
   const blob = new Blob([JSON.stringify(DATA, null, 2)], { type: 'application/json' });

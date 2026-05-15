@@ -9,6 +9,7 @@ const path   = require('path');
 const multer = require('multer');
 
 const { getData, putData } = require('./data-access');
+const { generarInforme }  = require('./informe');
 
 const PORT        = 3000;
 const UPLOADS_DIR = path.join(__dirname, 'uploads');
@@ -140,6 +141,31 @@ const server = http.createServer(async (req, res) => {
     } catch (e) {
       console.error('  ❌ PUT /api/data:', e.message);
       return errRes(res, 500, 'Error guardando en base de datos: ' + e.message);
+    }
+  }
+
+  // ── GET /api/informe/:ptId — genera y descarga el informe .docx ──
+  if (method === 'GET' && url.pathname.startsWith('/api/informe/')) {
+    const ptId = decodeURIComponent(url.pathname.replace('/api/informe/', ''));
+    try {
+      const data = await getData();
+      const pt   = data.papelesDeTrabajo.find(p => p.id === ptId);
+      if (!pt) return errRes(res, 404, 'Papel de trabajo no encontrado: ' + ptId);
+
+      const buffer   = await generarInforme(pt, data);
+      const filename = `Informe_${pt.nombre}_${pt.proceso}.docx`
+        .replace(/[^a-zA-Z0-9_\-\.]/g, '_');
+
+      res.writeHead(200, {
+        'Content-Type': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'Content-Disposition': `attachment; filename="${filename}"`,
+        'Content-Length': buffer.length,
+        ...CORS_HEADERS,
+      });
+      return res.end(buffer);
+    } catch (e) {
+      console.error('  ❌ GET /api/informe:', e.message);
+      return errRes(res, 500, 'Error generando informe: ' + e.message);
     }
   }
 
